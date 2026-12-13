@@ -1,8 +1,8 @@
 name: Build APK
 on:
+  workflow_dispatch:
   push:
     branches: [main]
-  workflow_dispatch:
 permissions:
   contents: write
 jobs:
@@ -14,27 +14,28 @@ jobs:
         with:
           channel: stable
           flutter-version: '3.24.5'
-      - run: flutter pub get
       - name: Ensure Android platform
         run: |
           if [ ! -d android ]; then
-            flutter create --platforms=android .
+            flutter create --platforms=android --project-name xiaoshouji .
           fi
-      - run: flutter build apk --release --split-per-abi || flutter build apk --release
+      - run: flutter pub get
+      - name: Build APK
+        run: |
+          flutter build apk --release --split-per-abi || flutter build apk --release
       - name: Collect APK
-        id: apk
         run: |
           APK=$(find build/app/outputs/flutter-apk -name '*.apk' | head -n1)
-          echo "path=$APK" >> $GITHUB_OUTPUT
+          echo "built: $APK"
           cp "$APK" xiaoshouji-v1.0.0.apk
-          echo "size=$(stat -c%s xiaoshouji-v1.0.0.apk)" >> $GITHUB_OUTPUT
+          ls -la xiaoshouji-v1.0.0.apk
       - name: Create Release with APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0-${{ github.run_number }}
-          name: 小手机 v1.0.0 (build ${{ github.run_number }})
+          tag_name: v1.0.1-${{ github.run_number }}
+          name: 小手机 v1.0.1 (build ${{ github.run_number }})
           files: xiaoshouji-v1.0.0.apk
-      - name: Upload APK artifact
+      - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: apk
