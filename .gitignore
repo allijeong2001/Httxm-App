@@ -1,0 +1,29 @@
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+*.iml
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# 本地密钥与敏感信息（严禁提交）
+.env
+*.jks
+*.keystore
+key.properties
+secrets.json
+
+# 系统
+.DS_Store
+Thumbs.db
+
+# 运行时生成（CI 中由 flutter create 补齐）
+android/.gradle/
+android/local.properties
