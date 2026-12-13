@@ -1,64 +1,41 @@
-name: Build Android APK
-
-# 触发条件：push 到 main/master、手动触发、或打 tag。
-# 每次 push 都会自动构建出可下载的 Release APK。
+name: Build APK
 on:
   push:
-    branches: [main, master]
-    tags: ['v*']
+    branches: [main]
   workflow_dispatch:
-
 permissions:
-  # 仅用 GitHub 内置 GITHUB_TOKEN 上传 Release，无需任何个人 PAT。
   contents: write
-
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: 检出代码
-        uses: actions/checkout@v4
-
-      - name: 安装 Flutter SDK
-        uses: subosito/flutter-action@v2
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          cache: true
-
-      - name: 补齐 Android 平台目录
-        # 仓库只托管跨平台 Dart 代码；Android 原生壳由 Flutter 在 CI 中生成，
-        # 避免提交庞大的 gradle 文件。已有 lib/ 与 pubspec.yaml 不会被覆盖。
-        run: flutter create --platforms=android --org com.xiaoshouji --project-name xiaoshouji .
-
-      - name: 获取依赖
-        run: flutter pub get
-
-      - name: 分析代码（仅警告，不阻断构建）
-        continue-on-error: true
-        run: flutter analyze
-
-      - name: 构建 Release APK
-        run: flutter build apk --release
-
-      - name: 重命名 APK（带版本与提交号，便于区分）
+          flutter-version: '3.24.5'
+      - run: flutter pub get
+      - name: Ensure Android platform
         run: |
-          mkdir -p out
-          cp build/app/outputs/flutter-apk/app-release.apk out/xiaoshouji-release.apk
-          ls -lh out/
-
-      - name: 上传为 Actions 产物
-        # 用户可在 Actions 运行页底部 Artifacts 下载（默认保留 90 天）。
-        uses: actions/upload-artifact@v4
-        with:
-          name: xiaoshouji-apk
-          path: out/xiaoshouji-release.apk
-          retention-days: 90
-
-      - name: 发布为 Release（永久下载链接）
-        # 仅 tag push（v*）时创建 Release，避免每次 push 都发版。
-        if: startsWith(github.ref, 'refs/tags/v')
+          if [ ! -d android ]; then
+            flutter create --platforms=android .
+          fi
+      - run: flutter build apk --release --split-per-abi || flutter build apk --release
+      - name: Collect APK
+        id: apk
+        run: |
+          APK=$(find build/app/outputs/flutter-apk -name '*.apk' | head -n1)
+          echo "path=$APK" >> $GITHUB_OUTPUT
+          cp "$APK" xiaoshouji-v1.0.0.apk
+          echo "size=$(stat -c%s xiaoshouji-v1.0.0.apk)" >> $GITHUB_OUTPUT
+      - name: Create Release with APK
         uses: softprops/action-gh-release@v2
         with:
-          files: out/xiaoshouji-release.apk
-          generate_release_notes: true
-          token: ${{ secrets.GITHUB_TOKEN }}
+          tag_name: v1.0.0-${{ github.run_number }}
+          name: 小手机 v1.0.0 (build ${{ github.run_number }})
+          files: xiaoshouji-v1.0.0.apk
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: xiaoshouji-v1.0.0.apk
