@@ -10,6 +10,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -21,8 +25,7 @@ jobs:
           fi
       - run: flutter pub get
       - name: Build APK
-        run: |
-          flutter build apk --release --split-per-abi || flutter build apk --release
+        run: flutter build apk --release
       - name: Collect APK
         run: |
           APK=$(find build/app/outputs/flutter-apk -name '*.apk' | head -n1)
@@ -32,8 +35,8 @@ jobs:
       - name: Create Release with APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.1-${{ github.run_number }}
-          name: 小手机 v1.0.1 (build ${{ github.run_number }})
+          tag_name: v1.0.2-${{ github.run_number }}
+          name: 小手机 v1.0.2 (build ${{ github.run_number }})
           files: xiaoshouji-v1.0.0.apk
       - name: Upload artifact
         uses: actions/upload-artifact@v4
